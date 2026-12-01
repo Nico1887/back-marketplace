@@ -1,5 +1,5 @@
 package com.uade.tpo.marketplace.exceptions;
-
+import org.springframework.security.core.AuthenticationException;
 import com.uade.tpo.marketplace.dto.response.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
