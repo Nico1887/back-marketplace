@@ -1,4 +1,4 @@
-package main.java.com.uade.tpo.marketplace.config;
+package com.uade.tpo.marketplace.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
