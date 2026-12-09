@@ -62,7 +62,7 @@ public class CarritoService {
             detalle.setCantidad(cantidadFinal);
         }
 
-        detalleCarritoRepository.save(detalle);
+        carritoRepository.saveAndFlush(carrito);
         return CarritoResponse.from(carrito);
     }
 
@@ -77,7 +77,7 @@ public class CarritoService {
         }
 
         detalle.setCantidad(request.getCantidad());
-        detalleCarritoRepository.save(detalle);
+        carritoRepository.saveAndFlush(carrito);
         return CarritoResponse.from(carrito);
     }
 
@@ -87,7 +87,7 @@ public class CarritoService {
         DetalleCarrito detalle = obtenerDetalle(carrito, productoId);
 
         carrito.getDetalles().remove(detalle);
-        detalleCarritoRepository.delete(detalle);
+        carritoRepository.saveAndFlush(carrito);
         return CarritoResponse.from(carrito);
     }
 
