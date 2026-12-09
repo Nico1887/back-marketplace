@@ -15,6 +15,7 @@ import org.springframework.web.context.WebApplicationContext;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -105,5 +106,39 @@ class SecurityAndAuthIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Producto no encontrado"));
+    }
+
+    @Test
+    void flujoCompletoCarritoYCheckout_ConUsuarioAutenticado_FuncionaSinErrores() throws Exception {
+        // 1. Agregar ítem al carrito
+        mockMvc.perform(post("/carrito/usuarios/1/items")
+                        .header("X-Usuario-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productoId\":1,\"cantidad\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detalles[0].productoId").value(1))
+                .andExpect(jsonPath("$.detalles[0].cantidad").value(2));
+
+        // 2. Actualizar cantidad en el carrito
+        mockMvc.perform(put("/carrito/usuarios/1/items/1")
+                        .header("X-Usuario-Id", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cantidad\":3}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detalles[0].cantidad").value(3));
+
+        // 3. Ejecutar checkout
+        mockMvc.perform(post("/api/carrito/usuarios/1/checkout")
+                        .header("X-Usuario-Id", "1"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.detalles[0].productoId").value(1))
+                .andExpect(jsonPath("$.detalles[0].cantidad").value(3));
+
+        // 4. Verificar carrito vacío tras checkout
+        mockMvc.perform(get("/carrito/usuarios/1")
+                        .header("X-Usuario-Id", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detalles").isEmpty());
     }
 }
