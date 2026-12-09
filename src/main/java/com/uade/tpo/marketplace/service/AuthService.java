@@ -14,6 +14,7 @@ import com.uade.tpo.marketplace.exceptions.InvalidCredentialsException;
 import com.uade.tpo.marketplace.exceptions.StateConflictException;
 import com.uade.tpo.marketplace.repository.RolRepository;
 import com.uade.tpo.marketplace.repository.UsuarioRepository;
+import com.uade.tpo.marketplace.security.JwtService;
 
 @Service
 public class AuthService {
@@ -23,17 +24,20 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public AuthService(UsuarioRepository usuarioRepository, RolRepository rolRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UsuarioRepository usuarioRepository, RolRepository rolRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     @Transactional
     public UsuarioResponse registrar(RegistroRequest request) {
-        if (usuarioRepository.existsByEmail(request.getEmail())) {
-            throw new StateConflictException("Ya existe un usuario registrado con el email: " + request.getEmail());
+        String emailNormalizado = request.getEmail().trim().toLowerCase();
+        if (usuarioRepository.existsByEmail(emailNormalizado)) {
+            throw new StateConflictException("Ya existe un usuario registrado con el email: " + emailNormalizado);
         }
         if (usuarioRepository.existsByUsername(request.getUsername())) {
             throw new StateConflictException("Ya existe un usuario registrado con el username: " + request.getUsername());
@@ -43,7 +47,7 @@ public class AuthService {
         usuario.setUsername(request.getUsername());
         usuario.setNombre(request.getNombre());
         usuario.setApellido(request.getApellido());
-        usuario.setEmail(request.getEmail());
+        usuario.setEmail(emailNormalizado);
         usuario.setPassword(passwordEncoder.encode(request.getPassword()));
 
         Rol rolPorDefecto = rolRepository.findByNombre(ROL_POR_DEFECTO)
@@ -51,22 +55,23 @@ public class AuthService {
         usuario.agregarRol(rolPorDefecto);
 
         Usuario guardado = usuarioRepository.save(usuario);
-        return convertirAResponse(guardado);
+        return convertirAResponse(guardado, true);
     }
 
     @Transactional(readOnly = true)
     public UsuarioResponse login(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
+        String emailNormalizado = request.getEmail().trim().toLowerCase();
+        Usuario usuario = usuarioRepository.findByEmail(emailNormalizado)
                 .orElseThrow(() -> new InvalidCredentialsException("Email o contraseña inválidos"));
 
         if (!passwordEncoder.matches(request.getPassword(), usuario.getPassword())) {
             throw new InvalidCredentialsException("Email o contraseña inválidos");
         }
 
-        return convertirAResponse(usuario);
+        return convertirAResponse(usuario, true);
     }
 
-    private UsuarioResponse convertirAResponse(Usuario usuario) {
+    private UsuarioResponse convertirAResponse(Usuario usuario, boolean incluirToken) {
         UsuarioResponse response = new UsuarioResponse();
         response.setId(usuario.getId());
         response.setUsername(usuario.getUsername());
@@ -74,6 +79,9 @@ public class AuthService {
         response.setApellido(usuario.getApellido());
         response.setEmail(usuario.getEmail());
         response.setRoles(usuario.getRoles().stream().map(Rol::getNombre).toList());
+        if (incluirToken) {
+            response.setToken(jwtService.generarToken(usuario));
+        }
         return response;
     }
 }
