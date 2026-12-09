@@ -34,6 +34,9 @@ public class Carrito {
     public void agregarDetalle(DetalleCarrito detalle) {
         detalles.add(detalle);
         detalle.setCarrito(this);
+        if (this.id != null && detalle.getProducto() != null && detalle.getProducto().getId() != null) {
+            detalle.setId(new DetalleCarritoId(this.id, detalle.getProducto().getId()));
+        }
     }
 
     public void vaciar() {

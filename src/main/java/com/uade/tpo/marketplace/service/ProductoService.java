@@ -179,7 +179,7 @@ public class ProductoService {
     @Transactional(readOnly = true)
     public ProductoResponse getProductoById(Long id) {
         Producto producto = productoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException(PRODUCTO_NO_ENCONTRADO));
         return convertirAResponse(producto);
     }
 
