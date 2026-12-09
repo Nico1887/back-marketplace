@@ -12,4 +12,5 @@ public class UsuarioResponse {
     private String apellido;
     private String email;
     private List<String> roles;
+    private String token;
 }
